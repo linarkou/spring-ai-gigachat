@@ -73,6 +73,11 @@ public class GigaChatApi {
     private final WebClient webClient;
     private final String baseUrl;
 
+    /** Access batch operations with this API's authentication and HTTP configuration. */
+    public GigaChatBatchClient batches() {
+        return new GigaChatBatchClient(this.restClient);
+    }
+
     public GigaChatApi(GigaChatApiProperties properties) {
         this(properties, null, null);
     }
