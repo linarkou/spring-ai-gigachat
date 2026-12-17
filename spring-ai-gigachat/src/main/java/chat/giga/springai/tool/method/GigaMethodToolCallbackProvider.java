@@ -18,13 +18,13 @@ package chat.giga.springai.tool.method;
 
 import chat.giga.springai.tool.definition.GigaToolDefinition;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.ToolCallbackProvider;
@@ -46,49 +46,38 @@ import org.springframework.util.ReflectionUtils;
 @Slf4j
 public final class GigaMethodToolCallbackProvider implements ToolCallbackProvider {
 
-    private final List<Object> toolObjects;
+    private final ToolCallback[] toolCallbacks;
 
     private GigaMethodToolCallbackProvider(List<Object> toolObjects) {
         Assert.notNull(toolObjects, "toolObjects cannot be null");
         Assert.noNullElements(toolObjects, "toolObjects cannot contain null elements");
-        assertToolAnnotatedMethodsPresent(toolObjects);
-        this.toolObjects = toolObjects;
-        validateToolCallbacks(getToolCallbacks());
-    }
-
-    private void assertToolAnnotatedMethodsPresent(List<Object> toolObjects) {
+        List<ToolCallback> callbacks = new ArrayList<>();
         for (Object toolObject : toolObjects) {
-            List<Method> toolMethods = Stream.of(getDeclaredMethods(toolObject))
+            List<Method> methods = Arrays.stream(getDeclaredMethods(toolObject))
                     .filter(this::isToolAnnotatedMethod)
                     .toList();
-
-            if (toolMethods.isEmpty()) {
+            if (methods.isEmpty()) {
                 throw new IllegalStateException(
                         "No @GigaTool/@Tool annotated methods found in " + toolObject + "."
                                 + "Did you mean to pass a ToolCallback or ToolCallbackProvider? If so, you have to use .toolCallbacks() instead of .tools()");
             }
+            for (Method method : methods) {
+                callbacks.add(MethodToolCallback.builder()
+                        .toolDefinition(GigaToolDefinition.from(method))
+                        .toolMetadata(ToolMetadata.from(method))
+                        .toolMethod(method)
+                        .toolObject(toolObject)
+                        .toolCallResultConverter(ToolUtils.getToolCallResultConverter(method))
+                        .build());
+            }
         }
+        this.toolCallbacks = callbacks.toArray(ToolCallback[]::new);
+        validateToolCallbacks(toolObjects);
     }
 
     @Override
     public ToolCallback[] getToolCallbacks() {
-        var toolCallbacks = toolObjects.stream()
-                .map(toolObject -> Stream.of(getDeclaredMethods(toolObject))
-                        .filter(this::isToolAnnotatedMethod)
-                        .map(toolMethod -> MethodToolCallback.builder()
-                                .toolDefinition(GigaToolDefinition.from(toolMethod))
-                                .toolMetadata(ToolMetadata.from(toolMethod))
-                                .toolMethod(toolMethod)
-                                .toolObject(toolObject)
-                                .toolCallResultConverter(ToolUtils.getToolCallResultConverter(toolMethod))
-                                .build())
-                        .toArray(ToolCallback[]::new))
-                .flatMap(Stream::of)
-                .toArray(ToolCallback[]::new);
-
-        validateToolCallbacks(toolCallbacks);
-
-        return toolCallbacks;
+        return toolCallbacks.clone();
     }
 
     private Method[] getDeclaredMethods(Object toolObject) {
@@ -116,13 +105,13 @@ public final class GigaMethodToolCallbackProvider implements ToolCallbackProvide
         return isFunction;
     }
 
-    private void validateToolCallbacks(ToolCallback[] toolCallbacks) {
+    private void validateToolCallbacks(List<Object> toolObjects) {
         List<String> duplicateToolNames = ToolUtils.getDuplicateToolNames(toolCallbacks);
         if (!duplicateToolNames.isEmpty()) {
             throw new IllegalStateException("Multiple tools with the same name (%s) found in sources: %s"
                     .formatted(
                             String.join(", ", duplicateToolNames),
-                            this.toolObjects.stream()
+                            toolObjects.stream()
                                     .map(o -> o.getClass().getName())
                                     .collect(Collectors.joining(", "))));
         }
