@@ -18,6 +18,7 @@ package chat.giga.springai.tool.method;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -67,6 +68,35 @@ public class GigaMethodToolCallbackProviderTest {
                 () -> GigaMethodToolCallbackProvider.builder()
                         .toolObjects(testToolCallback)
                         .build());
+    }
+
+    @Test
+    void reusesCallbacksWithoutExposingTheCachedArray() {
+        var provider = GigaMethodToolCallbackProvider.builder()
+                .toolObjects(new TestGigaToolOnly())
+                .build();
+
+        ToolCallback[] first = provider.getToolCallbacks();
+        ToolCallback callback = first[0];
+        first[0] = null;
+
+        assertSame(callback, provider.getToolCallbacks()[0]);
+    }
+
+    @Test
+    void rejectsAnEmptySourceEvenAfterAValidSource() {
+        var builder = GigaMethodToolCallbackProvider.builder()
+                .toolObjects(new TestGigaToolOnly(), new Object());
+
+        assertThrows(IllegalStateException.class, builder::build);
+    }
+
+    @Test
+    void rejectsDuplicateNamesAcrossSourcesAtBuildTime() {
+        var builder = GigaMethodToolCallbackProvider.builder()
+                .toolObjects(new TestGigaToolOnly(), new TestGigaToolOnly());
+
+        assertThrows(IllegalStateException.class, builder::build);
     }
 
     private static class TestGigaToolOnly {
