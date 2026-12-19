@@ -1,4 +1,5 @@
 chat.giga.springai.autoconfigure.GigaChatApiAutoConfiguration
+chat.giga.springai.autoconfigure.GigaChatBatchAutoConfiguration
 chat.giga.springai.autoconfigure.GigaChatChatModelAutoConfiguration
 chat.giga.springai.autoconfigure.GigaChatEmbeddingModelAutoConfiguration
 chat.giga.springai.autoconfigure.GigaChatImageModelAutoConfiguration

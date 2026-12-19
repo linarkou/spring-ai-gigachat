@@ -30,6 +30,7 @@ import lombok.extern.slf4j.Slf4j;
 import nl.altindag.ssl.pem.util.PemUtils;
 import nl.altindag.ssl.util.KeyManagerUtils;
 import nl.altindag.ssl.util.TrustManagerUtils;
+import org.jspecify.annotations.Nullable;
 import org.springframework.ai.retry.RetryUtils;
 import org.springframework.ai.retry.autoconfigure.SpringAiRetryAutoConfiguration;
 import org.springframework.beans.factory.ObjectProvider;
@@ -58,7 +59,6 @@ public class GigaChatApiAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    @SneakyThrows
     public GigaChatApi gigaChatApi(
             GigaChatApiProperties gigaChatApiProperties,
             GigaAuthToken authToken,
@@ -66,6 +66,24 @@ public class GigaChatApiAutoConfiguration {
             ObjectProvider<WebClient.Builder> webClientBuilderProvider,
             ObjectProvider<ResponseErrorHandler> responseErrorHandlerProvider,
             ObjectProvider<SslBundles> sslBundlesProvider) {
+        var tls = resolveTls(gigaChatApiProperties, sslBundlesProvider);
+        return new GigaChatApi(
+                gigaChatApiProperties,
+                authToken,
+                restClientBuilderProvider.getIfAvailable(RestClient::builder),
+                webClientBuilderProvider.getIfAvailable(WebClient::builder),
+                responseErrorHandlerProvider.getIfAvailable(() -> RetryUtils.DEFAULT_RESPONSE_ERROR_HANDLER),
+                tls.keyManagerFactory(),
+                tls.trustManagerFactory());
+    }
+
+    record TlsManagers(
+            @Nullable KeyManagerFactory keyManagerFactory,
+            @Nullable TrustManagerFactory trustManagerFactory) {}
+
+    @SneakyThrows
+    static TlsManagers resolveTls(
+            GigaChatApiProperties gigaChatApiProperties, ObjectProvider<SslBundles> sslBundlesProvider) {
         KeyManagerFactory keyManagerFactory = null;
         TrustManagerFactory trustManagerFactory = null;
         GigaChatAuthProperties auth = gigaChatApiProperties.getAuth();
@@ -90,14 +108,7 @@ public class GigaChatApiAutoConfiguration {
             trustManagerFactory = TrustManagerUtils.createTrustManagerFactory(
                     PemUtils.loadTrustMaterial(auth.getCerts().getCaCerts().getInputStream()));
         }
-        return new GigaChatApi(
-                gigaChatApiProperties,
-                authToken,
-                restClientBuilderProvider.getIfAvailable(RestClient::builder),
-                webClientBuilderProvider.getIfAvailable(WebClient::builder),
-                responseErrorHandlerProvider.getIfAvailable(() -> RetryUtils.DEFAULT_RESPONSE_ERROR_HANDLER),
-                keyManagerFactory,
-                trustManagerFactory);
+        return new TlsManagers(keyManagerFactory, trustManagerFactory);
     }
 
     @Bean
