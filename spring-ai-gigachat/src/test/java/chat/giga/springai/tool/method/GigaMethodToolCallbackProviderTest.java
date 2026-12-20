@@ -85,16 +85,15 @@ public class GigaMethodToolCallbackProviderTest {
 
     @Test
     void rejectsAnEmptySourceEvenAfterAValidSource() {
-        var builder = GigaMethodToolCallbackProvider.builder()
-                .toolObjects(new TestGigaToolOnly(), new Object());
+        var builder = GigaMethodToolCallbackProvider.builder().toolObjects(new TestGigaToolOnly(), new Object());
 
         assertThrows(IllegalStateException.class, builder::build);
     }
 
     @Test
     void rejectsDuplicateNamesAcrossSourcesAtBuildTime() {
-        var builder = GigaMethodToolCallbackProvider.builder()
-                .toolObjects(new TestGigaToolOnly(), new TestGigaToolOnly());
+        var builder =
+                GigaMethodToolCallbackProvider.builder().toolObjects(new TestGigaToolOnly(), new TestGigaToolOnly());
 
         assertThrows(IllegalStateException.class, builder::build);
     }
