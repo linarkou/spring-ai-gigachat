@@ -16,6 +16,8 @@
 
 package chat.giga.springai.api.auth.bearer;
 
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
 import chat.giga.springai.api.chat.completion.CompletionRequest;
 import chat.giga.springai.api.chat.completion.CompletionResponse;
 import chat.giga.springai.api.chat.embedding.EmbeddingsRequest;
@@ -28,8 +30,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.aot.hint.RuntimeHints;
 import org.springframework.aot.hint.RuntimeHintsRegistrar;
 import org.springframework.core.io.support.SpringFactoriesLoader;
-
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 class GigaChatRuntimeHintsTests {
 
@@ -44,16 +44,16 @@ class GigaChatRuntimeHintsTests {
                 .registerHints(hints, getClass().getClassLoader());
 
         for (Class<?> type : new Class<?>[] {
-                GigaChatOAuthClient.GigaChatAccessTokenResponse.class,
-                CompletionRequest.class,
-                CompletionResponse.class,
-                EmbeddingsRequest.class,
-                EmbeddingsResponse.class,
-                DeleteFileResponse.class,
-                UploadFileResponse.class,
-                UploadedFilesResponse.class,
-                ModelsResponse.class,
-                CompletionResponse.Choice.class
+            GigaChatOAuthClient.GigaChatAccessTokenResponse.class,
+            CompletionRequest.class,
+            CompletionResponse.class,
+            EmbeddingsRequest.class,
+            EmbeddingsResponse.class,
+            DeleteFileResponse.class,
+            UploadFileResponse.class,
+            UploadedFilesResponse.class,
+            ModelsResponse.class,
+            CompletionResponse.Choice.class
         }) {
             assertNotNull(hints.reflection().getTypeHint(type), type.getName());
         }

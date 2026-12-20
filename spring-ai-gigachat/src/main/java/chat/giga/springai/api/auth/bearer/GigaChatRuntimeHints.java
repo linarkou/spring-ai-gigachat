@@ -32,16 +32,17 @@ final class GigaChatRuntimeHints implements RuntimeHintsRegistrar {
 
     @Override
     public void registerHints(RuntimeHints hints, ClassLoader classLoader) {
-        new BindingReflectionHintsRegistrar().registerReflectionHints(
-                hints.reflection(),
-                GigaChatOAuthClient.GigaChatAccessTokenResponse.class,
-                CompletionRequest.class,
-                CompletionResponse.class,
-                EmbeddingsRequest.class,
-                EmbeddingsResponse.class,
-                DeleteFileResponse.class,
-                UploadFileResponse.class,
-                UploadedFilesResponse.class,
-                ModelsResponse.class);
+        new BindingReflectionHintsRegistrar()
+                .registerReflectionHints(
+                        hints.reflection(),
+                        GigaChatOAuthClient.GigaChatAccessTokenResponse.class,
+                        CompletionRequest.class,
+                        CompletionResponse.class,
+                        EmbeddingsRequest.class,
+                        EmbeddingsResponse.class,
+                        DeleteFileResponse.class,
+                        UploadFileResponse.class,
+                        UploadedFilesResponse.class,
+                        ModelsResponse.class);
     }
 }
